@@ -1,53 +1,70 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     // Smooth scrolling for navigation links
-    document.querySelectorAll('.nav-links a').forEach(anchor => {
+    document.querySelectorAll('.main-nav a').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
-            e.preventDefault(); // Prevent default anchor click behavior
+            e.preventDefault();
 
-            const targetId = this.getAttribute('href'); // Get the href value
-            const targetElement = document.querySelector(targetId); // Find the target element
+            const targetId = this.getAttribute('href');
+            const targetElement = document.querySelector(targetId);
 
             if (targetElement) {
-                // Scroll to the target element with smooth behavior
-                targetElement.scrollIntoView({
+                const headerOffset = document.querySelector('.main-header').offsetHeight; // Get header height
+                const elementPosition = targetElement.getBoundingClientRect().top + window.pageYOffset;
+                const offsetPosition = elementPosition - headerOffset - 20; // Subtract header height and a bit more for spacing
+
+                window.scrollTo({
+                    top: offsetPosition,
                     behavior: 'smooth'
                 });
-
-                // Close the mobile navigation if it's open
-                if (document.body.classList.contains('nav-open')) {
-                    document.body.classList.remove('nav-open');
-                }
             }
         });
     });
 
-    // Mobile navigation toggle (Hamburger menu)
-    const hamburger = document.querySelector('.hamburger');
-    const navLinks = document.querySelector('.nav-links');
+    // Highlight active navigation link on scroll
+    const sections = document.querySelectorAll('section');
+    const navLinks = document.querySelectorAll('.main-nav a');
 
-    hamburger.addEventListener('click', () => {
-        // Toggle a class on the body to control nav visibility and hamburger animation
-        document.body.classList.toggle('nav-open');
+    const observerOptions = {
+        root: null, // viewport
+        rootMargin: '-50% 0px -50% 0px', // When 50% of the section is in view
+        threshold: 0
+    };
+
+    const sectionObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                // Remove 'active' class from all links
+                navLinks.forEach(link => link.classList.remove('active'));
+
+                // Add 'active' class to the corresponding link
+                const targetId = `#${entry.target.id}`;
+                const activeLink = document.querySelector(`.main-nav a[href="${targetId}"]`);
+                if (activeLink) {
+                    activeLink.classList.add('active');
+                }
+            }
+        });
+    }, observerOptions);
+
+    sections.forEach(section => {
+        sectionObserver.observe(section);
     });
 
-    // Close mobile nav when clicking outside (optional, but good UX)
-    document.addEventListener('click', (e) => {
-        if (!navLinks.contains(e.target) && !hamburger.contains(e.target) && document.body.classList.contains('nav-open')) {
-            document.body.classList.remove('nav-open');
+    // Initial check for active link when page loads (e.g., if loaded with a hash in URL)
+    const currentHash = window.location.hash;
+    if (currentHash) {
+        const initialActiveLink = document.querySelector(`.main-nav a[href="${currentHash}"]`);
+        if (initialActiveLink) {
+            navLinks.forEach(link => link.classList.remove('active'));
+            initialActiveLink.classList.add('active');
         }
-    });
-
-    // Sticky navbar on scroll (optional, but common for modern sites)
-    const navbar = document.querySelector('.navbar');
-    const heroSection = document.querySelector('.hero-section');
-    const heroHeight = heroSection.offsetHeight;
-
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > heroHeight - navbar.offsetHeight) {
-            navbar.classList.add('scrolled');
-        } else {
-            navbar.classList.remove('scrolled');
+    } else {
+        // If no hash, default to making 'About' active, or the first section
+        const firstNavLink = document.querySelector('.main-nav a[href="#about"]');
+        if (firstNavLink) {
+            firstNavLink.classList.add('active');
         }
-    });
+    }
+
 });
